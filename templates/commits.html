@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Commits · {{ repo_name }}{% endblock %}
+{% block content %}
+<h3>Commit history for {{ ref_or_sha }}</h3>
+<ul class="list-group">
+{% for c in commits %}
+    <li class="list-group-item">
+        <div>
+            <a href="{{ url_for('commit_view', repo_name=repo_name, sha=c.sha) }}">
+                <strong>{{ c.short_sha }}</strong>
+            </a>
+            {% if loop.first %}
+                <span class="badge bg-info ms-1">this</span>
+            {% endif %}
+            {{ c.message.splitlines()[0] }}
+        </div>
+        <small class="text-muted">{{ c.author }} · {{ c.date }}</small>
+        <a href="{{ url_for('tree_view', repo_name=repo_name, ref_or_sha=c.sha) }}" class="btn btn-sm btn-outline-secondary float-end">
+            Browse tree
+        </a>
+    </li>
+{% endfor %}
+</ul>
+{% endblock %}

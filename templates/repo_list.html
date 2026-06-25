@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Repositories{% endblock %}
+{% block content %}
+<h2>Repositories</h2>
+<form class="row g-2 mb-4" method="POST" action="{{ url_for('create_repo') }}">
+    <div class="col-auto">
+        <input type="text" class="form-control" name="name" placeholder="new-repo" required>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary">Create repository</button>
+    </div>
+</form>
+<ul class="list-group">
+{% for repo in repos %}
+    <li class="list-group-item">
+        <a href="{{ url_for('repo_summary', repo_name=repo) }}">{{ repo }}</a>
+    </li>
+{% else %}
+    <li class="list-group-item text-muted">No repositories yet. Create one above.</li>
+{% endfor %}
+</ul>
+{% endblock %}

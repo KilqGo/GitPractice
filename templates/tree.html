@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ repo_name }}: {{ path or ref }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('repo_summary', repo_name=repo_name) }}">{{ repo_name }}</a></li>
+        {% if path %}
+            {% set parts = path.split('/') %}
+            {% for i in range(parts|length) %}
+                {% set part_path = '/'.join(parts[:i+1]) %}
+                <li class="breadcrumb-item {% if loop.last %}active{% endif %}">
+                    {% if not loop.last %}
+                        <a href="{{ url_for('tree_view', repo_name=repo_name, ref_or_sha=ref, path=part_path) }}">{{ parts[i] }}</a>
+                    {% else %}
+                        {{ parts[i] }}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        {% else %}
+            <li class="breadcrumb-item active">{{ ref }}</li>
+        {% endif %}
+    </ol>
+</nav>
+
+<table class="table">
+    <thead>
+        <tr><th>Name</th><th>Type</th></tr>
+    </thead>
+    <tbody>
+    {% for item in items %}
+    <tr>
+        <td>
+            {% if item.type == 'tree' %}
+                📁 <a href="{{ url_for('tree_view', repo_name=repo_name, ref_or_sha=ref, path=item.path) }}">{{ item.name }}/</a>
+            {% else %}
+                📄 <a href="{{ url_for('blob_view', repo_name=repo_name, ref_or_sha=ref, path=item.path) }}">{{ item.name }}</a>
+            {% endif %}
+        </td>
+        <td>{{ item.type }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

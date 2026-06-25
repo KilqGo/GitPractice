@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ repo_name }}{% endblock %}
+{% block content %}
+<h2>{{ repo_name }}</h2>
+<div class="mb-3">
+    <strong>HEAD:</strong>
+    {% if commit %}
+        <a href="{{ url_for('commit_view', repo_name=repo_name, sha=commit.sha) }}">{{ commit.short_sha }}</a>
+        <span class="badge bg-success">HEAD</span>
+        ({{ commit.message.splitlines()[0][:50] }})
+        by {{ commit.author }}
+    {% else %}
+        empty
+    {% endif %}
+</div>
+<div class="row">
+    <div class="col-md-8">
+        <h4>Recent commits</h4>
+        <ul class="list-group">
+        {% for c in commits %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="{{ url_for('commit_view', repo_name=repo_name, sha=c.sha) }}">
+                        {{ c.short_sha }}
+                    </a>
+                    {% if loop.first and commit and c.sha == commit.sha %}
+                        <span class="badge bg-success ms-1">HEAD</span>
+                    {% endif %}
+                </div>
+                <span>{{ c.message.splitlines()[0][:60] }}</span>
+                <small class="text-muted">{{ c.author }} · {{ c.date }}</small>
+            </li>
+        {% endfor %}
+        </ul>
+    </div>
+    <div class="col-md-4">
+        <h4>Branches ({{ current_branch }})</h4>
+        <ul class="list-group">
+        {% for branch in branches %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <a href="{{ url_for('tree_view', repo_name=repo_name, ref_or_sha=branch) }}">{{ branch }}</a>
+                {% if branch == current_branch %}
+                    <span class="badge bg-success">active</span>
+                {% else %}
+                    <form method="POST" action="{{ url_for('checkout_repo', repo_name=repo_name) }}" style="display:inline;">
+                        <input type="hidden" name="branch" value="{{ branch }}">
+                        <button class="btn btn-sm btn-outline-primary">checkout</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+        </ul>
+        <h4 class="mt-3">Tags</h4>
+        <ul class="list-group">
+        {% for tag in tags %}
+            <li class="list-group-item">
+                <a href="{{ url_for('tree_view', repo_name=repo_name, ref_or_sha=tag) }}">{{ tag }}</a>
+            </li>
+        {% endfor %}
+        </ul>
+        <hr>
+        <h5>Actions</h5>
+        <form class="mb-2" method="POST" action="{{ url_for('branch_manage', repo_name=repo_name) }}">
+            <div class="input-group">
+                <input type="text" class="form-control" name="name" placeholder="New branch name">
+                <button class="btn btn-outline-success">Create branch</button>
+            </div>
+        </form>
+        <form class="mb-2" method="POST" action="{{ url_for('tag_manage', repo_name=repo_name) }}">
+            <div class="input-group">
+                <input type="text" class="form-control" name="name" placeholder="New tag name">
+                <button class="btn btn-outline-info">Create tag</button>
+            </div>
+        </form>
+        <form class="mb-2" method="POST" action="{{ url_for('merge_repo', repo_name=repo_name) }}">
+            <div class="input-group">
+                <input type="text" class="form-control" name="branch" placeholder="Branch to merge">
+                <button class="btn btn-outline-warning">Merge</button>
+            </div>
+        </form>
+        <form class="mb-2" method="POST" action="{{ url_for('gc_repo', repo_name=repo_name) }}">
+            <button class="btn btn-outline-danger">Run GC</button>
+        </form>
+        <a href="{{ url_for('status_view', repo_name=repo_name) }}" class="btn btn-outline-secondary btn-sm">View status</a>
+        <a href="{{ url_for('diff_form', repo_name=repo_name) }}" class="btn btn-outline-secondary btn-sm">Diff between refs</a>
+    </div>
+</div>
+{% endblock %}

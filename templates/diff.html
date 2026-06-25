@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Diff {{ ref_a }}..{{ ref_b }}{% endblock %}
+{% block content %}
+<h3>Diff {{ ref_a[:7] }} → {{ ref_b[:7] }}</h3>
+<div class="list-group">
+{% for d in diffs %}
+    <div class="list-group-item">
+        <strong>{{ d.change_type }}</strong> {{ d.b_path }}
+        <pre class="bg-light p-2"><code>{{ d.diff }}</code></pre>
+    </div>
+{% endfor %}
+</div>
+<a href="{{ url_for('repo_summary', repo_name=repo_name) }}" class="btn btn-secondary mt-3">Back</a>
+{% endblock %}

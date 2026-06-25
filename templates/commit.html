@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Commit {{ commit.short_sha }} · {{ repo_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('repo_summary', repo_name=repo_name) }}">{{ repo_name }}</a></li>
+        <li class="breadcrumb-item active">{{ commit.short_sha }}</li>
+    </ol>
+</nav>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>
+            <strong>{{ commit.short_sha }}</strong>
+            {% if is_head %}<span class="badge bg-success ms-2">HEAD</span>{% endif %}
+        </span>
+        <span class="text-muted">{{ commit.date }}</span>
+    </div>
+    <div class="card-body">
+        <pre class="mb-1" style="white-space: pre-wrap;">{{ commit.message }}</pre>
+        <small class="text-muted">by {{ commit.author }}</small>
+        <div class="mt-2">
+            <a href="{{ url_for('tree_view', repo_name=repo_name, ref_or_sha=commit.sha) }}" class="btn btn-outline-primary btn-sm">
+                📁 Browse files at this commit
+            </a>
+        </div>
+    </div>
+</div>
+
+<h4>Changes ({{ diffs|length }} file{{ 's' if diffs|length != 1 }})</h4>
+{% if diffs %}
+    {% for d in diffs %}
+    <div class="card mb-3">
+        <div class="card-header py-1 d-flex justify-content-between align-items-center">
+            <div>
+                <span class="badge
+                    {% if d.change_type == 'A' %}bg-success
+                    {% elif d.change_type == 'D' %}bg-danger
+                    {% elif d.change_type == 'M' %}bg-warning text-dark
+                    {% else %}bg-secondary{% endif %}">
+                    {{ d.change_type }}
+                </span>
+                <span class="ms-2">{{ d.b_path or d.a_path }}</span>
+                {% if d.change_type != 'D' and d.b_path %}
+                    {% if not d.is_binary %}
+                        <a href="{{ url_for('blob_view', repo_name=repo_name, ref_or_sha=commit.sha, path=d.b_path) }}" class="btn btn-sm btn-outline-secondary ms-2" title="View file at this commit">View</a>
+                    {% else %}
+                        <a href="{{ url_for('download_blob', repo_name=repo_name, ref_or_sha=commit.sha, path=d.b_path) }}" class="btn btn-sm btn-outline-secondary ms-2" title="Download binary file">⬇ Download</a>
+                    {% endif %}
+                {% endif %}
+                {% if d.change_type != 'A' and d.a_path and parent_sha %}
+                    {% if not d.is_binary %}
+                        <a href="{{ url_for('blob_view', repo_name=repo_name, ref_or_sha=parent_sha, path=d.a_path) }}" class="btn btn-sm btn-outline-secondary ms-1" title="View old version">Old</a>
+                    {% else %}
+                        <a href="{{ url_for('download_blob', repo_name=repo_name, ref_or_sha=parent_sha, path=d.a_path) }}" class="btn btn-sm btn-outline-secondary ms-1" title="Download old binary">⬇ Old</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if d.is_binary %}
+                <div class="p-2 text-muted">(Binary file – diff not shown)</div>
+            {% else %}
+                <div class="diff-container" style="font-family: monospace; font-size: 0.9em;">
+                    <table class="table table-borderless mb-0 diff-table">
+                        <colgroup>
+                            <col style="width: 50%;">
+                            <col style="width: 50%;">
+                        </colgroup>
+                        <tbody>
+                            {% for line in d.lines %}
+                                {% if line.type == 'header' %}
+                                    <tr class="diff-header"><td colspan="2">{{ line.old_text }}</td></tr>
+                                {% elif line.type == 'chunk' %}
+                                    <tr class="diff-chunk"><td colspan="2">{{ line.old_text }}</td></tr>
+                                {% elif line.type == 'context' %}
+                                    <tr class="diff-context">
+                                        <td class="old-line">{{ line.old_text }}</td>
+                                        <td class="new-line">{{ line.new_text }}</td>
+                                    </tr>
+                                {% elif line.type == 'del' %}
+                                    <tr class="diff-del">
+                                        <td class="old-line">- {{ line.old_text }}</td>
+                                        <td class="new-line"></td>
+                                    </tr>
+                                {% elif line.type == 'add' %}
+                                    <tr class="diff-add">
+                                        <td class="old-line"></td>
+                                        <td class="new-line">+ {{ line.new_text }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr class="diff-other"><td colspan="2">{{ line.old_text }}</td></tr>
+                                {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <p class="text-muted">No changes to display (initial commit or empty diff).</p>
+{% endif %}
+
+<a href="{{ url_for('repo_summary', repo_name=repo_name) }}" class="btn btn-secondary mt-3">Back to repository</a>
+{% endblock %}  
